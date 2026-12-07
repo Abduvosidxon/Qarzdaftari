@@ -24,6 +24,92 @@
     h1 { font-size: 20px; margin: 0; }
     .badge { background: #e0edff; color: var(--primary); font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
 
+    /* Yuqori Asosiy Dashboard */
+    #top-dashboard {
+      max-width: 540px;
+      margin: 0 auto 16px;
+      padding: 14px;
+      background: #f5f7fa;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .top-title {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text);
+      margin: 0 0 12px;
+      letter-spacing: -0.4px;
+    }
+    .top-search {
+      width: 100%;
+      height: 44px;
+      padding: 0 14px;
+      margin-bottom: 12px;
+      border: 1.5px solid #4d94ff;
+      border-radius: 12px;
+      background: #fff;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+    .top-search:focus {
+      border-color: #0066e6;
+      box-shadow: 0 0 0 3px rgba(0, 102, 230, 0.12);
+    }
+    .top-balance-card {
+      background: linear-gradient(135deg, #0072ff 0%, #0052cc 100%);
+      color: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 18px rgba(0, 102, 230, 0.2);
+    }
+    .top-balance-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 8px;
+      color: rgba(255, 255, 255, 0.94);
+    }
+    .eye-toggle-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 14px;
+      line-height: 1.2;
+    }
+    .top-balance-amount {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+    }
+    .top-stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .top-mini-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 14px;
+      border: 1px solid rgba(0, 0, 0, 0.04);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    }
+    .top-mini-label {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+    .top-mini-value {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
     .stat {
       background: var(--card); border: 1px solid var(--border);
@@ -43,7 +129,7 @@
     .row { display: flex; gap: 8px; margin-bottom: 8px; }
     input, select {
       width: 100%; padding: 10px 12px; border: 1px solid var(--border);
-      border-radius: 8px; font-size: 14px; background: #fff;
+      border-radius: 8px; font-size: 14px; background: #fff; color: var(--text);
     }
     button {
       border: none; border-radius: 8px; padding: 10px 12px;
@@ -83,6 +169,43 @@
   </style>
 </head>
 <body>
+  <!-- YUQORI ASOSIY PANEL -->
+  <div id="top-dashboard">
+    <h1 class="top-title">Asosiy</h1>
+
+    <input
+      type="text"
+      id="topSearchInput"
+      class="top-search"
+      placeholder="Qidiruv: mijoz, telefon, izoh"
+      oninput="syncSearchFromTop(this.value)"
+    />
+
+    <div class="top-balance-card">
+      <div class="top-balance-head">
+        <span>💼 Bizga qarzdor</span>
+        <button
+          type="button"
+          class="eye-toggle-btn"
+          onclick="toggleTopBalance()"
+          title="Summani yashirish/ko'rsatish"
+        >👁</button>
+      </div>
+      <div class="top-balance-amount" id="bizgaQarzdorSumma">0 so'm</div>
+    </div>
+
+    <div class="top-stats-grid">
+      <div class="top-mini-card">
+        <div class="top-mini-label">👥 Qarzdorlar</div>
+        <div class="top-mini-value" id="qarzdorlarSoni">0</div>
+      </div>
+      <div class="top-mini-card">
+        <div class="top-mini-label">🕒 Muddati o'tgan</div>
+        <div class="top-mini-value" id="muddatiOtganSumma">0 so'm</div>
+      </div>
+    </div>
+  </div>
+
   <div class="container">
     <div class="header">
       <h1>📒 Darz Daftari</h1>
@@ -155,9 +278,11 @@
       }
     }
 
-    const STORAGE_KEY = "qarz_daftari_v1";
+    const STORAGE_KEY = "darz_daftari_v1";
     let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
     let currentFilter = "all";
+    let topBalanceHidden = false;
+    let latestTotalRemainingText = "0 so'm";
 
     function save() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
@@ -177,6 +302,22 @@
 
     function currentMonthISO() {
       return new Date().toISOString().slice(0, 7);
+    }
+
+    function toggleTopBalance() {
+      topBalanceHidden = !topBalanceHidden;
+      const target = document.getElementById("bizgaQarzdorSumma");
+      if (target) {
+        target.textContent = topBalanceHidden ? "•••••• so'm" : latestTotalRemainingText;
+      }
+    }
+
+    function syncSearchFromTop(val) {
+      const bottomSearch = document.getElementById("searchInput");
+      if (bottomSearch && bottomSearch.value !== val) {
+        bottomSearch.value = val;
+      }
+      render();
     }
 
     function setFilter(filter) {
@@ -269,6 +410,10 @@
       const today = todayISO();
       const month = currentMonthISO();
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const topSearch = document.getElementById("topSearchInput");
+      if (topSearch && topSearch.value !== document.getElementById("searchInput").value) {
+        topSearch.value = document.getElementById("searchInput").value;
+      }
 
       let totalRemaining = 0;
       let totalReturned = 0;
@@ -276,11 +421,16 @@
       let dailyPaid = 0;
       let monthlyDebt = 0;
       let monthlyPaid = 0;
+      let activeDebtorsCount = 0;
+      let overdueTotal = 0;
 
       records.forEach(r => {
         const rem = r.initialAmount - r.paidAmount;
         totalRemaining += rem;
         totalReturned += r.paidAmount;
+
+        if (rem > 0) activeDebtorsCount += 1;
+        if (isOverdue(r)) overdueTotal += rem;
 
         if (r.createdDate === today) dailyDebt += r.initialAmount;
         if (r.createdDate.startsWith(month)) monthlyDebt += r.initialAmount;
@@ -291,16 +441,35 @@
         });
       });
 
-      document.getElementById("totalRemaining").textContent = money(totalRemaining);
+      latestTotalRemainingText = money(totalRemaining);
+      document.getElementById("totalRemaining").textContent = latestTotalRemainingText;
       document.getElementById("totalReturned").textContent = money(totalReturned);
       document.getElementById("dailyStats").textContent = `${shortMoney(dailyDebt)} / ${shortMoney(dailyPaid)}`;
       document.getElementById("monthlyStats").textContent = `${shortMoney(monthlyDebt)} / ${shortMoney(monthlyPaid)}`;
+
+      const topBalanceEl = document.getElementById("bizgaQarzdorSumma");
+      if (topBalanceEl) {
+        topBalanceEl.textContent = topBalanceHidden ? "•••••• so'm" : latestTotalRemainingText;
+      }
+      const debtorsCountEl = document.getElementById("qarzdorlarSoni");
+      if (debtorsCountEl) {
+        debtorsCountEl.textContent = String(activeDebtorsCount);
+      }
+      const overdueEl = document.getElementById("muddatiOtganSumma");
+      if (overdueEl) {
+        overdueEl.textContent = money(overdueTotal);
+      }
 
       const filtered = records.filter(r => {
         const rem = r.initialAmount - r.paidAmount;
         if (currentFilter === "active" && rem <= 0) return false;
         if (currentFilter === "overdue" && !isOverdue(r)) return false;
-        if (q && !r.name.toLowerCase().includes(q) && !r.phone.toLowerCase().includes(q)) return false;
+        if (q) {
+          const inName = (r.name || "").toLowerCase().includes(q);
+          const inPhone = (r.phone || "").toLowerCase().includes(q);
+          const inNote = (r.note || "").toLowerCase().includes(q);
+          if (!inName && !inPhone && !inNote) return false;
+        }
         return true;
       });
 

@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Darz Daftari — Marketlar uchun</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --card: #ffffff;
+      --primary: #1a6ce8;
+      --text: #111827;
+      --muted: #6b7280;
+      --danger: #dc2626;
+      --success: #059669;
+      --warning: #d97706;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
+    .container { max-width: 540px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    h1 { font-size: 20px; margin: 0; }
+    .badge { background: #e0edff; color: var(--primary); font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .stat {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+    }
+    .stat-title { font-size: 12px; color: var(--muted); }
+    .stat-num { font-size: 17px; font-weight: 700; margin-top: 4px; }
+    .red { color: var(--danger); }
+    .green { color: var(--success); }
+    .blue { color: var(--primary); }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 12px;
+    }
+    .card h2 { font-size: 15px; margin: 0 0 10px; }
+    .row { display: flex; gap: 8px; margin-bottom: 8px; }
+    input, select {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 14px; background: #fff;
+    }
+    button {
+      border: none; border-radius: 8px; padding: 10px 12px;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-pay { background: #ecfdf5; color: var(--success); border: 1px solid #a7f3d0; }
+    .btn-remind { background: #fffbeb; color: var(--warning); border: 1px solid #fde68a; }
+    .btn-del { background: #fef2f2; color: var(--danger); border: 1px solid #fecaca; }
+
+    .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+    .tab {
+      flex: 1; background: var(--card); border: 1px solid var(--border);
+      color: var(--muted); padding: 8px; font-size: 13px;
+    }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .item {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; margin-bottom: 10px;
+    }
+    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .item-name { font-weight: 700; font-size: 15px; }
+    .item-phone { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .item-sums { text-align: right; }
+    .item-rem { font-weight: 700; font-size: 15px; color: var(--danger); }
+    .item-rem.done { color: var(--success); }
+    .item-paid { font-size: 12px; color: var(--success); margin-top: 2px; }
+    .item-meta { font-size: 12px; color: var(--muted); margin: 8px 0 10px; }
+    .overdue-tag {
+      display: inline-block; background: #fef2f2; color: var(--danger);
+      font-weight: 600; padding: 2px 6px; border-radius: 6px; margin-right: 4px;
+    }
+    .actions { display: flex; gap: 6px; }
+    .actions button { flex: 1; padding: 8px 6px; font-size: 12px; }
+    .empty { text-align: center; color: var(--muted); padding: 24px 10px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📒 Darz Daftari</h1>
+      <span class="badge" id="userBadge">Market paneli</span>
+    </div>
+
+    <!-- Umumiy ko'rsatkichlar -->
+    <div class="grid-2">
+      <div class="stat">
+        <div class="stat-title">Qolgan jami qarz</div>
+        <div class="stat-num red" id="totalRemaining">0 so'm</div>
+      </div>
+      <div class="stat">
+        <div class="stat-title">Qaytarilgan jami summa</div>
+        <div class="stat-num green" id="totalReturned">0 so'm</div>
+      </div>
+    </div>
+
+    <!-- Kunlik va oylik ma'lumotlar -->
+    <div class="grid-2">
+      <div class="stat">
+        <div class="stat-title">Bugungi qarz / to'lov</div>
+        <div class="stat-num blue" id="dailyStats">0 / 0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-title">Shu oylik qarz / to'lov</div>
+        <div class="stat-num blue" id="monthlyStats">0 / 0</div>
+      </div>
+    </div>
+
+    <!-- Yangi qarz qo'shish -->
+    <div class="card">
+      <h2>+ Yangi qarz yozish</h2>
+      <div class="row">
+        <input id="nameInput" type="text" placeholder="Mijoz ismi (masalan, Alisher)" />
+        <input id="phoneInput" type="tel" placeholder="Telefon (+998901234567)" />
+      </div>
+      <div class="row">
+        <input id="amountInput" type="number" placeholder="Qarz summasi (so'm)" min="1" />
+        <input id="dueInput" type="date" title="Qaytarish muddati" />
+      </div>
+      <div class="row">
+        <input id="noteInput" type="text" placeholder="Mahsulot yoki izoh (ixtiyoriy)" />
+      </div>
+      <button class="btn-primary" onclick="addDebt()">Qarzni saqlash</button>
+    </div>
+
+    <!-- Filtr va qidiruv -->
+    <div class="tabs">
+      <button class="tab active" id="tabAll" onclick="setFilter('all')">Barchasi</button>
+      <button class="tab" id="tabActive" onclick="setFilter('active')">Qarzdorlar</button>
+      <button class="tab" id="tabOverdue" onclick="setFilter('overdue')">Muddati o'tgan</button>
+    </div>
+
+    <div class="row">
+      <input id="searchInput" type="text" placeholder="🔍 Ism yoki telefon raqam bo'yicha qidirish..." oninput="render()" />
+    </div>
+
+    <div id="list"></div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
+      if (user && user.first_name) {
+        document.getElementById("userBadge").textContent = user.first_name;
+      }
+    }
+
+    const STORAGE_KEY = "darz_daftari_v1";
+    let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    let currentFilter = "all";
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function money(n) {
+      return Number(n || 0).toLocaleString("uz-UZ") + " so'm";
+    }
+
+    function shortMoney(n) {
+      return Number(n || 0).toLocaleString("uz-UZ");
+    }
+
+    function todayISO() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function currentMonthISO() {
+      return new Date().toISOString().slice(0, 7);
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.getElementById("tabAll").classList.toggle("active", filter === "all");
+      document.getElementById("tabActive").classList.toggle("active", filter === "active");
+      document.getElementById("tabOverdue").classList.toggle("active", filter === "overdue");
+      render();
+    }
+
+    function addDebt() {
+      const name = document.getElementById("nameInput").value.trim();
+      const phone = document.getElementById("phoneInput").value.trim();
+      const amount = Number(document.getElementById("amountInput").value);
+      const dueDate = document.getElementById("dueInput").value;
+      const note = document.getElementById("noteInput").value.trim();
+
+      if (!name || !phone || !amount || amount <= 0) {
+        alert("Iltimos, mijoz ismi, telefon raqami va qarz summasini kiriting.");
+        return;
+      }
+
+      records.unshift({
+        id: Date.now(),
+        name,
+        phone,
+        initialAmount: amount,
+        paidAmount: 0,
+        dueDate,
+        note,
+        createdDate: todayISO(),
+        payments: []
+      });
+
+      save();
+      document.getElementById("nameInput").value = "";
+      document.getElementById("phoneInput").value = "";
+      document.getElementById("amountInput").value = "";
+      document.getElementById("dueInput").value = "";
+      document.getElementById("noteInput").value = "";
+      render();
+    }
+
+    function payDebt(id) {
+      const item = records.find(r => r.id === id);
+      if (!item) return;
+      const remaining = item.initialAmount - item.paidAmount;
+      if (remaining <= 0) return;
+
+      const val = prompt(`${item.name} — qolgan qarz: ${money(remaining)}. Qancha qaytardi (so'm)?`);
+      if (val === null) return;
+
+      const pay = Number(val);
+      if (!pay || pay <= 0 || pay > remaining) {
+        alert("Noto'g'ri summa kiritildi.");
+        return;
+      }
+
+      item.paidAmount += pay;
+      item.payments.push({ amount: pay, date: todayISO() });
+      save();
+      render();
+    }
+
+    function sendReminderPreview(id) {
+      const item = records.find(r => r.id === id);
+      if (!item) return;
+      const remaining = item.initialAmount - item.paidAmount;
+      alert(
+        `SMS / Qo'ng'iroq tayyorlandi:\n` +
+        `Mijoz: ${item.name} (${item.phone})\n` +
+        `Qolgan qarz: ${money(remaining)}\n\n` +
+        `Keyingi bosqichda bu tugma orqali real SMS va avtomatik qo'ng'iroq ishga tushiriladi.`
+      );
+    }
+
+    function deleteRecord(id) {
+      if (!confirm("Ushbu qarzdor yozuvini o'chirasizmi?")) return;
+      records = records.filter(r => r.id !== id);
+      save();
+      render();
+    }
+
+    function isOverdue(item) {
+      const remaining = item.initialAmount - item.paidAmount;
+      return remaining > 0 && item.dueDate && item.dueDate < todayISO();
+    }
+
+    function render() {
+      const today = todayISO();
+      const month = currentMonthISO();
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+
+      let totalRemaining = 0;
+      let totalReturned = 0;
+      let dailyDebt = 0;
+      let dailyPaid = 0;
+      let monthlyDebt = 0;
+      let monthlyPaid = 0;
+
+      records.forEach(r => {
+        const rem = r.initialAmount - r.paidAmount;
+        totalRemaining += rem;
+        totalReturned += r.paidAmount;
+
+        if (r.createdDate === today) dailyDebt += r.initialAmount;
+        if (r.createdDate.startsWith(month)) monthlyDebt += r.initialAmount;
+
+        (r.payments || []).forEach(p => {
+          if (p.date === today) dailyPaid += p.amount;
+          if (p.date.startsWith(month)) monthlyPaid += p.amount;
+        });
+      });
+
+      document.getElementById("totalRemaining").textContent = money(totalRemaining);
+      document.getElementById("totalReturned").textContent = money(totalReturned);
+      document.getElementById("dailyStats").textContent = `${shortMoney(dailyDebt)} / ${shortMoney(dailyPaid)}`;
+      document.getElementById("monthlyStats").textContent = `${shortMoney(monthlyDebt)} / ${shortMoney(monthlyPaid)}`;
+
+      const filtered = records.filter(r => {
+        const rem = r.initialAmount - r.paidAmount;
+        if (currentFilter === "active" && rem <= 0) return false;
+        if (currentFilter === "overdue" && !isOverdue(r)) return false;
+        if (q && !r.name.toLowerCase().includes(q) && !r.phone.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const list = document.getElementById("list");
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="empty">Hozircha bu bo'limda yozuv yo'q.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(r => {
+        const rem = r.initialAmount - r.paidAmount;
+        const overdue = isOverdue(r);
+        return `
+          <div class="item">
+            <div class="item-top">
+              <div>
+                <div class="item-name">${r.name}</div>
+                <div class="item-phone">📞 ${r.phone}</div>
+              </div>
+              <div class="item-sums">
+                <div class="item-rem ${rem === 0 ? "done" : ""}">
+                  ${rem === 0 ? "To'liq yopilgan" : "Qoldi: " + money(rem)}
+                </div>
+                <div class="item-paid">Qaytardi: ${money(r.paidAmount)}</div>
+              </div>
+            </div>
+            <div class="item-meta">
+              ${overdue ? `<span class="overdue-tag">Muddati o'tgan</span>` : ""}
+              Sana: ${r.createdDate}
+              ${r.dueDate ? ` · Muddat: ${r.dueDate}` : ""}
+              ${r.note ? ` · ${r.note}` : ""}
+            </div>
+            <div class="actions">
+              ${rem > 0 ? `<button class="btn-pay" onclick="payDebt(${r.id})">Qarzni kamaytirish</button>` : ""}
+              ${rem > 0 ? `<button class="btn-remind" onclick="sendReminderPreview(${r.id})">SMS / Qo'ng'iroq</button>` : ""}
+              <button class="btn-del" onclick="deleteRecord(${r.id})">O'chirish</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    render();
+  </script>
+</body>
+</html>
